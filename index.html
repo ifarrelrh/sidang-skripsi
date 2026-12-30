@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sidang Skripsi</title>
+<style>
+:root{
+  --sampul:#5b1420; --emas:#ecc76a; --tinta:#241b1d; --kertas:#fffefa; --dinding:#c3cfca; --panel:#8d6a4c;
+  --taplak:#1f6b4d; --taplak2:#174f39; --merah:#b3261e; --hijau:#1f6b4d; --garis:#cfc8ba;
+  --teks:"Trebuchet MS","Segoe UI",system-ui,sans-serif; --skripsi:"Times New Roman",Times,serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--taplak2)}
+body{font-family:var(--teks);color:var(--tinta);-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #2b6fc2;outline-offset:2px}
+[hidden]{display:none!important}
+
+#app{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#hud{display:flex;align-items:center;gap:16px;padding:6px 14px;background:var(--kertas);border-bottom:2px solid var(--tinta);z-index:2}
+.meter{flex:1;max-width:260px;font-size:14px;font-weight:700}
+.meter span{display:flex;justify-content:space-between}
+.meter .bar{height:10px;border:2px solid var(--tinta);border-radius:6px;overflow:hidden;margin-top:2px;background:#fff}
+.meter .bar i{display:block;height:100%;width:100%;transform-origin:left;transition:transform .35s;background:#2b6fc2}
+.meter.sabar .bar i{background:#d98a1f}
+.meter.kritis .bar i{background:var(--merah)}.meter.kritis b{color:var(--merah)}
+#nomor{margin-left:auto;font-weight:700;white-space:nowrap}
+#suara{width:44px;height:44px;padding:10px;border:0;background:none;border-radius:8px}
+#suara svg{display:block;width:24px;height:24px}
+
+#ruang{position:relative;overflow:hidden;background:linear-gradient(var(--dinding) 0 62%,#6f523a 62% 63.5%,var(--panel) 63.5%)}
+#ruang.gemetar #penguji{animation:gemetar .28s infinite}
+@keyframes gemetar{50%{transform:translate(2px,-1px)}}
+#spanduk{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--sampul);color:var(--emas);padding:4px 18px;font:700 15px var(--skripsi);
+  white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+#spanduk:empty{display:none}
+#penguji{position:absolute;inset:38px 0 34px;max-width:900px;margin:0 auto;display:flex;justify-content:center;align-items:flex-end}
+.orang{flex:1;height:86%;min-width:0;transition:flex .3s,height .3s,filter .3s;filter:brightness(.72)}
+.orang.aktif{flex:1.35;height:100%;filter:none}
+.orang svg{display:block;width:100%;height:100%;overflow:visible}
+#taplak{position:absolute;inset:auto 0 0;height:40px;background:var(--taplak);border-top:5px solid var(--taplak2);display:flex;justify-content:center}
+#taplak div{width:100%;max-width:900px;display:flex;justify-content:space-around;align-items:center}
+#taplak b{background:var(--kertas);padding:2px 10px;font-size:13px;border-radius:2px;white-space:nowrap}
+.md,.ms,.mm,.mh,.bicara-mulut,.tidur{display:none}
+[data-mood=datar] .md,[data-mood=senang] .ms,[data-mood=marah] .mm,[data-mood=heran] .mh{display:inline}
+.ngomong .mulut{display:none}.ngomong .bicara-mulut{display:inline;animation:ngomong .2s infinite alternate;transform-origin:110px 122px}
+@keyframes ngomong{from{transform:scaleY(.35)}}
+.pulas .tidur{display:inline}.pulas .mata{display:none}
+
+#panel{background:var(--kertas);border-top:3px solid var(--tinta);padding:12px max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));min-height:352px;overflow:auto}
+#isi{max-width:820px;margin:0 auto}
+.siapa{font-weight:700;color:var(--sampul);margin:0 0 3px;font-size:15px}
+.ucap{font-size:19px;line-height:1.4;margin:0 0 12px;min-height:2.8em;text-wrap:pretty}
+.ucap .nanti{color:transparent}
+.kataku{margin:0 0 10px;padding:7px 12px;background:#eeeae0;border-radius:8px;font-size:15px;line-height:1.4}
+.jawab{display:grid;gap:8px}
+.jawab button{min-height:50px;text-align:left;padding:9px 14px;background:#fff;border:2px solid var(--tinta);border-radius:10px;line-height:1.3;font-size:16px}
+.jawab button:hover:not(:disabled){background:#fdf0cc}
+.jawab button:disabled{border-color:var(--garis);color:#8b857a;text-decoration:line-through;cursor:default}
+.alat{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.alat button{min-height:44px;padding:0 14px;border:0;background:#e6efe9;border-radius:22px;font-size:14px;font-weight:700}
+.alat button:hover:not(:disabled){background:#d3e4da}.alat button:disabled{opacity:.5;cursor:default}
+.dampak{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 14px;padding:0;list-style:none;font-weight:700;font-size:15px}
+.naik{color:var(--hijau)}.turun{color:var(--merah)}
+.catat{margin:-4px 0 12px;font-size:15px}
+.utama,.kedua{min-height:48px;padding:0 24px;border-radius:10px;font-weight:700;font-size:17px;border:2px solid var(--sampul);background:var(--sampul);color:#fff}
+.utama:hover{background:#7a1f2e}.kedua{background:none;color:var(--sampul)}
+
+#layar{position:fixed;inset:0;z-index:10;overflow:auto;display:grid;padding:14px;background:rgba(28,40,34,.72)}
+.sampul{margin:auto;width:100%;max-width:560px;background:var(--sampul);color:var(--emas);padding:26px clamp(18px,5vw,40px);font-family:var(--skripsi);text-align:center;border-left:10px solid #3e0c15;box-shadow:0 12px 34px rgba(10,20,15,.45)}
+.sampul h1{font-size:clamp(34px,9vw,50px);line-height:1;margin:0 0 8px;text-wrap:balance}
+.sampul p{margin:0 0 14px;font-size:17px;line-height:1.4}
+.judul{border-block:1px solid var(--emas);padding:12px 4px;margin-bottom:8px;font-weight:700;font-size:20px;line-height:1.3;min-height:104px;display:grid;place-items:center;text-wrap:balance}
+.sampul .tautan{background:none;border:0;color:var(--emas);text-decoration:underline;min-height:44px;padding:0 12px;font-size:16px}
+.sampul label{display:block;margin:2px 0 14px;font-size:16px}
+.sampul input{display:block;width:100%;max-width:280px;margin:4px auto 0;min-height:44px;text-align:center;border:1px solid var(--emas);background:#46101a;color:#fff;border-radius:4px;font-size:18px}
+.sampul input::placeholder{color:#cda9a0}
+.watak{list-style:none;margin:0 0 18px;padding:0;text-align:left;font:15px/1.4 var(--teks);color:#fff3dc;display:grid;gap:7px}
+.watak b{color:var(--emas)}
+.sampul .utama{background:var(--emas);border-color:var(--emas);color:#3e0c15;font-family:var(--teks)}.sampul .utama:hover{background:#f7dc93}
+.hasil{margin:auto;width:100%;max-width:600px;background:var(--kertas);font-family:var(--skripsi);padding:28px clamp(18px,6vw,46px);box-shadow:0 12px 34px rgba(10,20,15,.45);font-size:18px;line-height:1.45}
+.hasil h2{text-align:center;font-size:clamp(25px,7vw,34px);line-height:1.15;margin:0 0 6px;text-wrap:balance}
+.hasil .atas{text-align:center;margin:0 0 16px}
+.nilai{display:flex;justify-content:center;gap:24px;text-align:center;border-block:3px double var(--tinta);padding:10px 0;margin-bottom:16px}
+.nilai b{display:block;font-size:34px;line-height:1.1}
+.hasil h3{font-size:19px;margin:0 0 4px}
+.hasil ol{margin:0 0 18px;padding-left:24px}.hasil li{margin-bottom:4px}
+.aksi{display:flex;flex-wrap:wrap;gap:10px;font-family:var(--teks)}
+
+@media (max-width:640px){
+  #hud{gap:11px;padding-inline:10px}.meter{font-size:12.5px}#nomor{font-size:14px}#suara{margin:0 -8px 0 -6px}
+  .ucap{font-size:17px}.jawab button{font-size:15px;padding:7px 12px}
+  .orang{flex:.8;height:72%}.orang.aktif{flex:1.6}
+  #taplak b{font-size:11px;padding:2px 6px}#spanduk{font-size:13px}
+  .sampul{padding-block:18px}.judul{font-size:18px;min-height:92px}
+}
+@media (max-height:520px) and (min-width:641px){
+  #app{grid-template-columns:38% minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  #hud{grid-column:1/-1;padding-block:0}#panel{min-height:0;border-top:0;border-left:3px solid var(--tinta)}
+  .orang{flex:.5}.orang.aktif{flex:1.6}#taplak b{font-size:10px;padding:1px 4px}.ucap{font-size:16px;min-height:0}
+}
+@media (prefers-reduced-motion:reduce){#ruang.gemetar #penguji,.ngomong .bicara-mulut{animation:none}.orang,.meter .bar i{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div class="meter" id="mMental"><span>Mental <b>70</b></span><div class="bar"><i></i></div></div>
+    <div class="meter sabar" id="mSabar"><span>Kesabaran <b>70</b></span><div class="bar"><i></i></div></div>
+    <div id="nomor">1/9</div>
+    <button id="suara"></button>
+  </header>
+  <div id="ruang" aria-hidden="true"><div id="spanduk"></div><div id="penguji"></div>
+    <div id="taplak"><div><b>Prof. Margono</b><b>Bu Lembutwati</b><b>Pak Merem</b></div></div></div>
+  <main id="panel"><div id="isi"></div></main>
+</div>
+<div id="layar"></div>
+
+<script>
+(() => {
+'use strict';
+const $=id=>document.getElementById(id);
+const pilih=a=>a[Math.floor(Math.random()*a.length)];
+const kocok=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const aman=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ================= DIALOG =================
+   Jenis jawaban: A = akademis, J = jujur, E = ngeles, W = ngawur.
+   Tulis {objek} atau {nama} untuk disisipi otomatis. */
+const JUDUL=[
+  ['Pengaruh Kucing Kampus terhadap Kehadiran Mahasiswa Kelas Pagi','kucing kampus'],
+  ['Analisis Kesepian Sandal Jepit yang Hilang Sebelah di Musala Fakultas','sandal jepit'],
+  ['Hubungan Kerenyahan Kerupuk dengan Kualitas Diskusi Kelompok','kerupuk'],
+  ['Studi Fenomenologi Kipas Angin yang Hanya Menoleh ke Kiri','kipas angin'],
+  ['Strategi Bertahan Hidup Tanaman Hias di Meja Dosen Pembimbing','tanaman hias'],
+  ['Dampak Suara Tukang Bakso terhadap Konsentrasi Mengerjakan Bab 2','tukang bakso'],
+  ['Rancang Bangun Galon yang Bisa Merasa Bersalah Saat Kosong','galon kos'],
+  ['Perilaku Ayam Tetangga Menjelang Tenggat Pengumpulan Tugas','ayam tetangga'],
+  ['Peran Gorengan Terakhir dalam Dinamika Konflik Rapat Organisasi','gorengan terakhir'],
+  ['Pemetaan Emosi Printer Fotokopian pada Musim Wisuda','printer fotokopian'],
+  ['Efektivitas Tatapan Cicak sebagai Sistem Pengawas Ujian','cicak dinding'],
+  ['Kajian Filosofis Tutup Botol yang Tidak Pernah Kembali','tutup botol'],
+  ['Prediksi Hujan Berdasarkan Jumlah Jemuran Anak Kos','jemuran anak kos'],
+  ['Model Komunikasi Dua Arah antara Mahasiswa dan Mi Instan','mi instan']
+];
+const M=[ // Prof. Margono
+ ['Margin kiri Anda 3,8 cm. Dua milimeternya ke mana?',
+  ['A','Itu pergeseran mesin cetak, Prof. Berkas digitalnya tepat 4 cm.','Baik. Nanti saya sidang printernya.'],
+  ['J','Saya tidak sadar, Prof. Saya perbaiki.','Dua milimeter hari ini, dua kilometer besok.'],
+  ['W','Dimakan {objek}, Prof.','Bawa pelakunya ke sini. Sekarang.']],
+ ['Ada 47 kata "adalah" di Bab 2. Apa alasannya?',
+  ['A','Ada 47 istilah yang memang harus didefinisikan, Prof.','Saya sudah hitung. Cocok. Menyebalkan.'],
+  ['J','Saya panik dan lupa kata lain, Prof.','Kamus itu tebal bukan untuk ganjal pintu.'],
+  ['W','Adalah pertanyaan yang bagus, Prof.','Empat puluh delapan.']],
+ ['Jelaskan metode Anda tanpa memakai kata "metode".',
+  ['A','Data dikumpulkan, diolah, diuji, lalu dibandingkan dengan teori.','Rapi. Saya hampir tersenyum.'],
+  ['J','Sekarang yang ada di kepala saya cuma kata itu, Prof.','Kasihan. Lanjut.'],
+  ['E','Caranya sudah lengkap di Bab 3, Prof.','Yang saya sidang Anda, bukan Bab 3.']],
+ ['Daftar pustaka nomor 14: "Grup WhatsApp Keluarga". Jelaskan.',
+  ['A','Itu komunikasi pribadi, Prof, dikutip seizin adminnya.','Adminnya tante Anda? Kredibel.'],
+  ['J','Pukul tiga pagi saya kehabisan jurnal, Prof.','Pukul tiga pagi jurnal tidak ke mana-mana.'],
+  ['W','Terakreditasi Tante Lis, Prof. Terbit tiap subuh bergambar bunga.','Faktor dampaknya berapa? Dampak ke saya: pusing.']],
+ ['Sampel Anda tujuh orang. Enam bernama Budi. Kenapa?',
+  ['A','Purposive sampling, Prof. Yang ketujuh kelompok kontrol.','Masuk akal. Saya benci ini masuk akal.'],
+  ['J','Itu teman satu kos saya semua, Prof.','Kos macam apa itu?'],
+  ['W','Budi-nya cuma satu, Prof, tapi dia rajin.','Panggilkan Budi. Semuanya.']],
+ ['Dari halaman 12 langsung ke 14. Halaman 13 mana?',
+  ['A','Halaman lanskap, Prof. Nomornya tercetak di sisi kiri.','Ketemu. Anda beruntung saya bawa penggaris.'],
+  ['J','Tertinggal di tukang fotokopi, Prof.','Berarti tukang fotokopi lebih paham dari saya.'],
+  ['W','Kami sepakat tidak membicarakan halaman 13, Prof.','...Siapa "kami"?']],
+ ['Apa kebaruannya? Jangan jawab "belum pernah ada".',
+  ['A','Teorinya lama, Prof, tapi baru kali ini diuji pada {objek}.','Akhirnya ada yang membaca buku panduan.'],
+  ['J','Yang baru cuma pengerjaannya, Prof. Minggu lalu.','Terlihat. Tintanya masih menempel di jari saya.'],
+  ['E','Kebaruannya terasa kalau dibaca dengan hati, Prof.','Saya membaca dengan penggaris.']],
+ ['Grafik halaman 40 naik terus sampai keluar kertas. Apa ini?',
+  ['A','Pertumbuhan eksponensial, Prof. Skalanya saya ganti logaritmik.','Bagus. Kembalikan grafiknya ke dalam kertas.'],
+  ['J','Saya salah tarik kursor, Prof.','Lalu Anda simpan, cetak, dan jilid?'],
+  ['W','Itu grafik harapan orang tua saya, Prof.','...Turunkan sedikit. Demi semua pihak.']],
+ ['Kenapa kesimpulan Anda cuma satu kata: "Begitulah"?',
+  ['A','Itu penutup, Prof. Tiga rumusan masalahnya dijawab di 4.6.','Pindahkan ke Bab 5. Lalu begitulah.'],
+  ['J','Waktu itu sudah subuh, Prof.','Ayam saja berkokok lebih panjang.'],
+  ['E','Supaya pembaca bebas menafsirkan, Prof.','Tafsiran saya: revisi.']],
+ ['Abstrak Anda 251 kata. Batasnya 250. Siapa yang dikorbankan?',
+  ['A','Kata "sangat" di baris tiga, Prof. Maknanya tidak berubah.','Keputusan yang dingin. Saya suka.'],
+  ['J','Saya menghitungnya pakai jari, Prof.','Jari Anda perlu dikalibrasi.'],
+  ['W','Biar saya saja yang keluar dari abstrak, Prof.','Jangan menawarkan yang bisa saya kabulkan.']],
+ ['Ada spasi ganda di halaman 63. Apa pembelaan Anda?',
+  ['A','Saya sisir ulang seluruh naskah dan lampirkan buktinya, Prof.','Lampirkan rangkap empat.'],
+  ['J','Saya kira tidak ada yang membaca sampai halaman 63.','Saya membaca sampai kode batang di sampul.'],
+  ['E','Itu jeda dramatis, Prof.','Saya juga bisa dramatis. Mau lihat?']],
+ ['Hipotesis Anda ditolak. Tanggapan Anda?',
+  ['A','Hasil negatif tetap temuan, Prof. Dibahas di 4.3.','Benar. Catat, ini pujian. Hanya sekali.'],
+  ['J','Saya sudah biasa ditolak, Prof.','...Duduk dulu. Minum.'],
+  ['E','Bukan ditolak, Prof. Belum jodoh.','Skripsi ini juga belum berjodoh dengan saya.']]
+];
+const R=[ // Bu Lembutwati
+ ['Pertanyaan Ibu sederhana saja ya, Nak. Kenapa?',
+  ['J','Kenapa apanya, Bu? Saya benar-benar belum paham.','Nah, begitu. Peneliti harus berani bertanya.'],
+  ['A','Karena ada celah penelitian yang belum terisi, Bu.','Ibu juga punya celah di jadwal. Lanjut, Nak.'],
+  ['E','Nah, itu dia, Bu.','(tersenyum, lalu menulis sangat panjang)']],
+ ['Ini Nak sendiri yang mengerjakan?',
+  ['J','Sendiri, Bu, ditemani mi instan dan air mata.','Pantas halaman 30 agak lembap.'],
+  ['A','Ya, Bu. Log bimbingan dan riwayat revisinya terlampir.','Lengkap sekali. Ibu jadi curiga, tapi sayang.'],
+  ['E','Secara spiritual, iya, Bu.','Kalau begitu, ijazahnya juga spiritual ya, Nak.']],
+ ['Ibu suka sekali Bab 4. Sayang, isinya tentang apa ya?',
+  ['J','Saya juga sempat tersesat, Bu. Intinya di tabel terakhir.','Syukurlah, kita tersesat bersama.'],
+  ['A','Hasil pengujian {objek} beserta pembahasannya, Bu.','Oh, itu {objek}. Ibu kira resep.'],
+  ['W','Tentang persahabatan, Bu.','Ibu terharu. Nilainya belum tentu.']],
+ ['Kalau {objek} bisa membaca skripsi ini, kira-kira bangga tidak?',
+  ['J','Mungkin minta namanya disamarkan, Bu.','Jujur sekali. Ibu juga minta disamarkan.'],
+  ['A','Kepentingan subjek dijaga lewat prosedur etik, Bu.','Baik. Ibu tetap khawatir perasaannya.'],
+  ['W','Sudah baca, Bu. Katanya kurang referensi.','Wah, seleranya sama dengan Prof. Margono.']],
+ ['Nak kelihatan pucat. Ibu tambah satu pertanyaan lagi biar segar ya?',
+  ['J','Boleh, Bu, tapi lutut saya sudah izin pulang duluan.','Ya sudah, pertanyaannya buat lutut saja.'],
+  ['A','Silakan, Bu. Saya siap di bab mana pun.','Semangat sekali. Ibu jadi ingin tambah dua.'],
+  ['E','Wah, waktunya sepertinya habis, Bu.','Jamnya Ibu yang pegang, Nak.']],
+ ['Bagian mana dari skripsi ini yang paling Nak sesali?',
+  ['J','Nama berkasnya, Bu: FINAL_fix_banget_revisi9_INI_BENERAN.','Ibu masih menyimpan yang revisi 4. Lucu.'],
+  ['A','Ukuran sampelnya, Bu. Itu keterbatasan utama.','Mengakui batas itu tanda dewasa, Nak.'],
+  ['W','Bagian saya mendaftar kuliah, Bu.','Ibu juga kadang begitu, Nak.']],
+ ['Di kata pengantar ada terima kasih untuk "kamu". Kamu itu siapa?',
+  ['J','Mantan, Bu. Skripsinya selesai, kami juga.','Aduh. Ibu tambah nilai untuk tabah.'],
+  ['A','Sapaan umum kepada pembaca, Bu.','Pakai emoji hati, Nak?'],
+  ['W','Ibu.','...Ibu catat sebagai gratifikasi.']],
+ ['Ibu tidak menyalahkan ya. Tapi ini salah siapa?',
+  ['J','Salah saya, Bu.','Ibu lega. Tadinya Ibu mau menyalahkan Pak Merem.'],
+  ['A','Sumbernya galat pengukuran, Bu, dibahas di 4.5.','Galat. Nama yang bagus untuk kambing hitam.'],
+  ['E','Salah sistem, Bu.','Sistemnya kan Nak yang buat.']],
+ ['Kalau diulang sepuluh tahun lagi, hasilnya sama tidak?',
+  ['J','Belum tentu, Bu. Saya saja belum tentu sanggup mengulang.','Ibu juga belum tentu sanggup menguji lagi.'],
+  ['A','Reliabilitasnya 0,81, Bu, asal kondisinya serupa.','Angkanya cantik. Seperti nomor telepon.'],
+  ['W','Sepuluh tahun lagi semoga saya sudah lulus, Bu.','Amin. Ibu tidak berani janji.']],
+ ['Coba jelaskan skripsi ini seperti ke nenek Nak.',
+  ['J','Sudah pernah, Bu. Nenek langsung mendoakan saya.','Nenek Nak pembaca yang tajam.'],
+  ['A','Saya mengamati {objek}, lalu mencatat polanya, Bu.','Nenek mengangguk. Ibu setengah mengangguk.'],
+  ['W','Nek, ini penting. Jangan dipakai membungkus tempe.','Terlambat, Nak. Bab 2 sudah jadi mendoan.']],
+ ['Nilai p-nya 0,051. Sedih ya?',
+  ['J','Sedih, Bu. Saya menatap angka itu semalaman.','Ibu paham. Angka itu juga menatap balik.'],
+  ['A','Tidak signifikan, Bu, dan saya laporkan apa adanya.','Berintegritas. Ibu mau peluk tabelnya.'],
+  ['E','Kalau dilihat dari jauh kan 0,05, Bu.','Kalau dari jauh, Nak juga kelihatan lulus.']],
+ ['Pembimbing Nak tahu tidak kalau judulnya ini?',
+  ['J','Tahu, Bu. Beliau diam lama, lalu tanda tangan.','Ibu kenal diam yang itu.'],
+  ['A','Tahu, Bu. Disetujui pada bimbingan ketiga.','Bimbingan pertama dan kedua beliau pingsan?'],
+  ['E','Beliau tahu dalam hatinya, Bu.','Orangnya duduk di belakang, Nak. Beliau menggeleng.']]
+];
+const K=[ // Pak Merem
+ ['(terbangun) Hah? Ya, setuju! Eh, tadi saya tanya apa?',
+  ['W','Bapak tanya apakah saya boleh lulus, lalu Bapak jawab boleh.','Oh ya? Bijak juga saya.'],
+  ['J','Bapak belum tanya apa-apa, Pak.','Berarti saya masih mimpi. Lanjutkan.'],
+  ['A','Bapak menanyakan validitas instrumen saya.','Tidak mungkin. Saya tidak tahu kata itu.']],
+ ['Kalau skripsimu makanan, kuahnya dipisah atau dicampur?',
+  ['W','Dipisah, Pak. Bab 4 gampang lembek.','Nah! Ini baru ilmuwan.'],
+  ['J','Saya belum sarapan, Pak. Apa saja boleh.','Kita senasib. Buka kotak snack itu.'],
+  ['A','Pertanyaan itu di luar batasan masalah, Pak.','Lapar tidak kenal batasan masalah.']],
+ ['Siapa yang menang: {objek} atau seratus lembar revisi?',
+  ['W','Revisi, Pak. Revisi tidak pernah tidur.','Mengerikan. Saya mau tidur makin rapat.'],
+  ['E','Tergantung wasitnya, Pak.','Wasitnya saya. Saya sedang istirahat.'],
+  ['A','Perlu penelitian lanjutan, Pak.','Jangan. Nanti saya diundang lagi.']],
+ ['Tadi parkir di mana? Motor saya terhalang.',
+  ['W','Itu bukan motor, Pak. Itu variabel pengganggu.','Pantas tidak bisa distarter.'],
+  ['J','Maaf, Pak, itu motor saya.','Oh. Bannya sudah saya ajak bicara.'],
+  ['E','Motor yang mana ya, Pak? Di sana banyak.','Yang ada namamu, NIM, dan fotomu.']],
+ ['Saya mimpi kamu presentasi pakai kostum dinosaurus. Itu beneran?',
+  ['W','Beneran, Pak. Bapak tepuk tangan paling keras.','Sudah saya duga. Ekornya bagus.'],
+  ['J','Bukan, Pak, ini kemeja pinjaman.','Kemejanya tetap kelihatan purba.'],
+  ['A','Tidak ada data yang mendukung itu, Pak.','Datanya mimpi saya. Kamu meragukan saya?']],
+ ['Kata sandi wifi di sini apa?',
+  ['W','Bab1sampaiBab5, Pak. Huruf B-nya sambil menangis.','Berhasil! Eh, ini wifi tetangga.'],
+  ['E','Biasanya ada di papan pengumuman, Pak.','Papannya juga butuh kata sandi.'],
+  ['J','Tidak tahu, Pak. Empat tahun saya pakai kuota.','Pahlawan tanpa sinyal.']],
+ ['Skripsi ini ada sekuelnya tidak?',
+  ['W','Ada, Pak: Skripsi 2, Kembalinya Revisi.','Saya nonton kalau ada adegan kejar-kejaran.'],
+  ['J','Jangan sampai, Pak.','Setuju. Yang pertama saja saya ketiduran.'],
+  ['A','Saran penelitian lanjutan ada di Bab 5, Pak.','Itu cuplikan setelah kredit, ya?']],
+ ['Kalau kamu lulus, kucing saya dapat apa?',
+  ['W','Gelar kehormatan, Pak. S.Meong.','Beliau pasti menangis. Lalu mencakar.'],
+  ['E','Dapat kabar baik, Pak.','Dia lebih suka ikan.'],
+  ['A','Tidak ada hubungan kausal di antara keduanya, Pak.','Jangan bilang begitu di depan kucing saya.']],
+ ['Slide kamu 94, kenapa isinya "Terima kasih" semua?',
+  ['W','Saya dibesarkan dengan sopan, Pak.','Sama-sama. Kali sembilan puluh empat.'],
+  ['J','Saya salah buka berkas, Pak.','Jangan diganti. Ini slide terbaik hari ini.'],
+  ['E','Itu animasi, Pak. Geraknya halus sekali.','Pantas. Saya kira mata saya yang rusak.']],
+ ['Saya kasih nilai, asal kamu tirukan suara printer macet.',
+  ['W','Krrk. Krrk. Tiiit. Kertas tersangkut, Pak.','Sempurna. Saya jadi ingat tahun 2009.'],
+  ['J','Saya malu, Pak.','Printer juga malu, makanya macet.'],
+  ['A','Penilaian sebaiknya memakai rubrik, Pak.','Rubriknya: krrk, krrk, tiiit.']],
+ ['Menurutmu kursi ini nyaman tidak buat tidur?',
+  ['W','Menurut tinjauan pustaka, sandarannya kurang dua bab, Pak.','Tolong tulis itu ke bagian sarana.'],
+  ['J','Entah, Pak. Saya belum tidur sejak Bab 2.','Sini, gantian.'],
+  ['A','Perlu uji ergonomi dulu, Pak.','Saya sudah mengujinya. Barusan. Dua jam.']],
+ ['Kalau waktu bisa diputar, kamu pilih topik yang sama?',
+  ['W','Saya pilih jadi penguji, Pak. Dapat kotak snack.','Kamu sudah paham inti pendidikan tinggi.'],
+  ['E','Kalau bisa diputar, saya tidur dulu, Pak.','Visi kita sejalan.'],
+  ['A','Topik ini dipilih karena urgensinya, Pak.','Urgen itu toilet, bukan {objek}.']]
+];
+const KEJADIAN=[
+ ['Laptop Anda tiba-tiba memperbarui sistem. Tertulis: "Jangan matikan. 3 persen."',
+  ['Presentasi pakai gerakan tangan','Anda memperagakan grafik batang. Penguji bertepuk tangan pelan.',-6,10,2],['Tatap laptopnya sampai selesai','Naik jadi 4 persen. Semua orang ikut menua.',4,-12,0]],
+ ['Ibu Anda menelepon video. Tersambung ke proyektor.',
+  ['Kenalkan ke para penguji','Ibu bertanya kenapa anaknya belum lulus. Penguji ikut merasa bersalah.',6,8,0],['Tutup cepat-cepat','Terpencet filter kumis kucing. Anda melanjutkan sebagai kucing.',-12,4,0]],
+ ['{objek} yang Anda teliti mendadak muncul di pintu ruang sidang.',
+  ['Jadikan narasumber','Tidak menjawab apa pun. Bu Lembutwati menilainya sangat jujur.',2,4,4],['Pura-pura tidak kenal','Hubungan kalian tidak akan sama lagi.',-8,2,0]],
+ ['Perut Anda berbunyi panjang, tepat saat ruangan hening.',
+  ['Bilang itu suara proyektor','Teknisi dipanggil. Proyektor dibongkar.',4,-10,0],['Akui saja','Pak Merem menggeser kotak snack-nya. Isinya lemper dan harapan.',12,4,0]],
+ ['Kancing kemeja Anda lepas dan mengenai kacamata Prof. Margono.',
+  ['Minta maaf sambil membungkuk','Kancing kedua ikut lepas. Beliau sudah siap dan menangkapnya.',-6,6,0],['Sebut itu demonstrasi gaya','Beliau menghitung kecepatannya. Ternyata masuk akal.',-2,-4,5]],
+ ['Teman Anda di luar menempelkan kertas di jendela: "SEMANGAT", tapi terbalik.',
+  ['Balas dengan jempol','Ia kira itu kode darurat. Alarm kebakaran nyaris ditekan.',10,-6,0],['Tetap fokus','Anda membaca TAGNAMES seharian di dalam kepala.',-2,4,2]],
+ ['Pointer laser Anda memancing seekor kucing masuk ke ruangan.',
+  ['Presentasi mengikuti kucing','Kucing berhenti tepat di data terpenting. Metodologi baru lahir.',6,2,4],['Matikan pointer','Kucing duduk di depan layar dan menatap Anda. Menilai.',-6,4,0]],
+ ['Dosen pembimbing Anda bersin. Bersinnya terdengar seperti "revisi".',
+  ['Ucapkan "sehat selalu, Pak"','Beliau mengangguk. Anda tidak tahu mengangguk untuk apa.',4,4,0],['Langsung revisi di tempat','Anda mencoret nama sendiri. Penguji kagum pada dedikasinya.',-10,6,5]],
+ ['Lampu ruangan padam. Terdengar seseorang mengunyah.',
+  ['Lanjut presentasi dalam gelap','Ternyata lebih meyakinkan tanpa slide.',-4,8,3],['Ikut mengunyah','Lampu menyala. Anda memegang lemper Prof. Margono.',12,-14,0]],
+ ['Slide berikutnya ternyata foto Anda umur lima tahun di atas odong-odong.',
+  ['Sebut itu kerangka berpikir','Bu Lembutwati meminta salinannya untuk lampiran.',2,6,2],['Lompati secepat mungkin','Slide berikutnya video odong-odong yang sama. Ada musiknya.',-10,6,0]]
+];
+const PEMBUKA=[
+ ['M','Sidang saya buka. Judul Anda: "{judul}". Saya baca tiga kali. Masih itu tulisannya.'],
+ ['R','Selamat datang, {nama}. Santai saja ya. Tisunya di sebelah kiri, sudah Ibu siapkan dua kotak.'],
+ ['K','Selamat, kamu lulus! ...Oh, belum mulai? Ya sudah, silakan duduk, {nama}.'],
+ ['M','Saudara {nama}, waktu Anda dimulai lima menit yang lalu.'],
+ ['R','Ibu sudah baca semuanya, {nama}. Ibu cuma punya satu catatan. Panjangnya empat belas halaman.'],
+ ['K','Sebelum mulai, siapa di sini yang bernama {objek}? Dari tadi saya baca namanya terus.']
+];
+const REVISI={
+ M:['Ganti jenis huruf titik di halaman 27. Hanya titiknya.','Margin bawah diperlebar sampai terasa menyesal.','Tambahkan daftar isi untuk daftar isi.','Semua kata "dan" diganti "serta", lalu dikembalikan lagi.','Nomor halaman dibuat lebih serius.','Cetak ulang. Kali ini kertasnya jangan gugup.'],
+ R:['Perbaiki sedikit saja ya, Nak: Bab 1 sampai Bab 5.','Minta maaf secara tertulis kepada {objek}.','Kata pengantar dibuat lebih tabah.','Tambahkan pelukan di antara Bab 3 dan Bab 4.','Kesimpulannya diberi harapan.','Lampirkan foto Nak sedang tersenyum, sebagai data pembanding.'],
+ K:['Kurangi halaman supaya pas untuk bantal.','Tambahkan peta menuju kantin di lampiran.','Bab 3 dibuatkan versi dongeng sebelum tidur.','Ucapkan terima kasih kepada kucing saya.','Sampulnya diberi aroma kopi.','Saya lupa revisinya apa. Tebak saja.']
+};
+/* =============== AKHIR DIALOG =============== */
+
+const NAMA={M:'Prof. Margono',R:'Bu Lembutwati',K:'Pak Merem'}, SOAL={M,R,K};
+/* [poin nilai, perubahan kesabaran] untuk tiap penguji dan jenis jawaban */
+const EFEK={M:{A:[11,5],J:[7,0],E:[2,-15],W:[0,-19]},R:{J:[11,7],A:[7,1],W:[4,-6],E:[1,-17]},K:{W:[11,8],E:[7,2],J:[6,1],A:[2,-12]}};
+const MENTAL={A:-14,J:-6,E:-2,W:7};
+const POLA={A:'akademis',J:'jujur',E:'mengelak',W:'ngawur'};
+const TOTAL=9, TENGGANG=9;
+
+/* ---------- Gambar penguji ---------- */
+function gambar(id){
+  const kulit={M:'#c08a62',R:'#dcaa80',K:'#a8734c'}[id];
+  const wajah=`<ellipse cx="110" cy="92" rx="43" ry="49" fill="${kulit}"/>`;
+  const mata=`<g class="mata"><ellipse cx="93" cy="90" rx="10" ry="${id==='K'?9:10}" fill="#fff"/><ellipse cx="127" cy="90" rx="10" ry="${id==='K'?9:10}" fill="#fff"/><circle cx="94" cy="92" r="4.6" fill="#1c1415"/><circle cx="126" cy="92" r="4.6" fill="#1c1415"/>${id==='K'?`<path d="M82 90V78h22v12zM116 90V78h22v12z" fill="${kulit}"/><path d="M82 90h22M116 90h22" stroke="#4a2c1c" stroke-width="2.5"/>`:''}</g>
+  <g class="tidur"><path d="M84 92q9 6 18 0M118 92q9 6 18 0" fill="none" stroke="#1c1415" stroke-width="3" stroke-linecap="round"/>${id==='K'?'<text x="158" y="48" font-family="Trebuchet MS,sans-serif" font-weight="700" font-size="24" fill="#241b1d">Zzz</text>':''}</g>`;
+  const w=id==='M'?'#8f8c88':'#2a1c18';
+  const alis=`<g fill="none" stroke="${w}" stroke-width="${id==='M'?6:3.6}" stroke-linecap="round"><path class="md" d="M83 74h19M118 74h19"/><path class="ms" d="M83 73q10-8 19-2M118 71q9-6 19 2"/><path class="mm" d="M82 69l21 9M138 69l-21 9"/><path class="mh" d="M83 74h19M118 66q9-8 19-2"/></g>`;
+  const mulut=`<g class="mulut" fill="none" stroke="#6b2620" stroke-width="3.4" stroke-linecap="round"><path class="md" d="M99 122h22"/><path class="ms" d="M95 118q15 16 30 0z" fill="#6b2620"/><path class="mm" d="M97 126q13-10 26 0"/><path class="mh" d="M100 123q8-6 11 0t10 0"/></g><ellipse class="bicara-mulut" cx="110" cy="122" rx="11" ry="8" fill="#6b2620"/>`;
+  const hidung=`<path d="M110 94q7 11-2 12" fill="none" stroke="#5a3422" stroke-width="2.6" stroke-linecap="round" opacity=".6"/>`;
+  const batik=(a,b,m)=>`<defs><pattern id="b${id}" width="26" height="26" patternUnits="userSpaceOnUse"><rect width="26" height="26" fill="${a}"/>${m.replaceAll('#',b)}</pattern></defs><path d="M22 250V190q2-38 48-42h80q46 4 48 42v60z" fill="url(#b${id})"/>`;
+  let blk='',baju='',dpn='',brg='';
+  if(id==='M'){
+    baju=batik('#6d3f22','#e0b067','<path d="M0 13L13 0l13 13-13 13z" fill="none" stroke="#" stroke-width="2"/><circle cx="13" cy="13" r="3" fill="#"/>')+'<path d="M94 148l16 20 16-20-6-10h-20z" fill="#c08a62"/><path d="M90 146l20 26-14 10zM130 146l-20 26 14 10z" fill="#55301a"/>';
+    dpn='<path d="M68 86q-9-34 8-42-3 20-3 44zM152 86q9-34-8-42 3 20 3 44z" fill="#a3a09b"/><path d="M92 111q18-12 36 0-10 5-18 2-8 3-18-2z" fill="#8f8c88"/><g fill="none" stroke="#241b1d" stroke-width="4"><rect x="78" y="78" width="28" height="24" rx="5"/><rect x="114" y="78" width="28" height="24" rx="5"/><path d="M106 88h8"/></g>';
+    brg='<path d="M176 224l22-44" stroke="#b3261e" stroke-width="7" stroke-linecap="round"/><circle cx="178" cy="218" r="13" fill="#c08a62"/>';
+  }else if(id==='R'){
+    blk='<path d="M54 96Q52 30 110 30t56 66l12 76q-68 34-136 0z" fill="#7d5a9b"/>';
+    baju=batik('#4e3568','#d9b8e8','<path d="M13 4q7 9 0 18-7-9 0-18zM4 13q9-7 18 0-9 7-18 0z" fill="#"/>');
+    dpn='<path fill-rule="evenodd" d="M56 98Q54 30 110 30t54 68q2 46-16 66-38 22-76 0-18-20-16-66zM74 96q0 44 36 44t36-44q0-46-36-46T74 96z" fill="#9471b3"/><g fill="none" stroke="#c99a3b" stroke-width="3"><circle cx="93" cy="90" r="14"/><circle cx="127" cy="90" r="14"/><path d="M107 88h6"/></g><circle cx="110" cy="160" r="6" fill="#ecc76a"/>';
+    brg='<path d="M170 200h28v20q-2 12-14 12t-14-12z" fill="#fffefa" stroke="#241b1d" stroke-width="2.5"/><path d="M198 205q12 2 0 14" fill="none" stroke="#241b1d" stroke-width="3"/><path d="M178 192q-5-7 0-13M189 192q-5-7 0-13" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>';
+  }else{
+    baju=batik('#d18f2c','#5a3512','<path d="M4 20q9-16 18 0" fill="none" stroke="#" stroke-width="2.4"/><circle cx="13" cy="7" r="2.4" fill="#"/>')+'<path d="M94 148l16 18 16-18-6-10h-20z" fill="#a8734c"/>';
+    dpn='<path d="M66 82Q58 34 98 36l-6-10 16 8 8-13 5 13 17-6-7 11q26 8 23 43-9-24-24-27-28 8-46-1-12 8-18 28z" fill="#2a1c18"/><g fill="#6d4630" opacity=".55"><path d="M84 104q9 5 18 0zM118 104q9 5 18 0z"/></g>';
+    brg='<rect x="160" y="196" width="48" height="34" fill="#fffefa" stroke="#241b1d" stroke-width="2.5"/><path d="M160 208h48" stroke="#b3261e" stroke-width="5"/><circle cx="174" cy="194" r="8" fill="#5f8f3a"/>';
+  }
+  return `<div class="orang" id="p${id}" data-mood="datar"><svg viewBox="0 10 220 222" preserveAspectRatio="xMidYMax meet">${blk}${baju}<path d="M97 126h26v26q-13 10-26 0z" fill="${kulit}"/>${wajah}${mata}${alis}${hidung}${mulut}${dpn}${brg}</svg></div>`;
+}
+
+/* ---------- Suara ---------- */
+let ac=null,bisu=false;
+function bunyi(nada,lama=.1,jenis='triangle',vol=.1){
+  if(bisu)return;
+  try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+    nada.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*lama;o.type=jenis;o.frequency.value=f;
+      g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+lama);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+lama)})}catch(e){}
+}
+function ikonSuara(){
+  $('suara').innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>${bisu?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M17 9q3 3 0 6M20 6q5 6 0 12"/>'}</svg>`;
+  $('suara').setAttribute('aria-label',bisu?'Nyalakan suara':'Matikan suara');
+}
+
+/* ---------- Penyimpanan: supaya sidang berikutnya memakai soal baru ---------- */
+const simpan={baca(k,d){try{return JSON.parse(localStorage.getItem('sidang_'+k))??d}catch(e){return d}},tulis(k,v){try{localStorage.setItem('sidang_'+k,JSON.stringify(v))}catch(e){}}};
+function ambilBaru(kunci,jumlahTotal,n){
+  let pernah=simpan.baca(kunci,[]); let sisa=[...Array(jumlahTotal).keys()].filter(i=>!pernah.includes(i));
+  let hasil=kocok(sisa).slice(0,n);
+  if(hasil.length<n){ pernah=[...hasil]; hasil=hasil.concat(kocok([...Array(jumlahTotal).keys()].filter(i=>!hasil.includes(i))).slice(0,n-hasil.length)); }
+  simpan.tulis(kunci,[...new Set([...pernah,...hasil])]); return hasil;
+}
+
+/* ---------- Permainan ---------- */
+let S=null, judul=pilih(JUDUL), nama=simpan.baca('nama','');
+const tenang=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const besar=t=>t.replace(/^(\W*)(\w)/,(_,a,b)=>a+b.toUpperCase());
+const isi=t=>besar(t.replaceAll('{objek}',S.judul[1]).replaceAll('{judul}',S.judul[0]).replaceAll('{nama}',S.nama));
+
+function urutan(){ // tiap penguji 3 soal, tidak pernah berturut-turut
+  for(;;){const u=kocok(['M','M','M','R','R','R','K','K','K']);if(u.every((x,i)=>x!==u[i-1]))return u;}
+}
+function mulai(){
+  const nomor={M:ambilBaru('M',M.length,3),R:ambilBaru('R',R.length,3),K:ambilBaru('K',K.length,3)};
+  S={fase:'buka',judul,nama:nama||'Budi',mental:70,sabar:70,nilai:0,ke:0,riwayat:[],air:true,kode:true,
+    soal:urutan().map(p=>({p,d:SOAL[p][nomor[p].pop()]})),kejadian:ambilBaru('kejadian',KEJADIAN.length,3),diam:0,ketik:null};
+  $('spanduk').textContent=S.judul[0]; $('layar').hidden=true; $('layar').innerHTML='';
+  const b=pilih(PEMBUKA); meter(); bicara(b[0],isi(b[1]),b[0]==='R'?'senang':'datar',()=>tombolLanjut('Mulai sidang',soal)); bunyi([392,523],.16);
+}
+function meter(){
+  for(const [id,v] of [['mMental',S.mental],['mSabar',S.sabar]]){
+    const e=$(id),n=Math.max(0,Math.ceil(v)); e.querySelector('b').textContent=n; e.querySelector('i').style.transform=`scaleX(${n/100})`; e.classList.toggle('kritis',n<=25);
+  }
+  $('nomor').textContent=`${Math.min(S.ke+1,TOTAL)}/${TOTAL}`; $('nomor').setAttribute('aria-label',`Pertanyaan ${Math.min(S.ke+1,TOTAL)} dari ${TOTAL}`);
+  $('ruang').classList.toggle('gemetar',S.mental<=25);
+}
+function wajah(aktif,mood,ngomong){
+  for(const p of ['M','R','K']){const e=$('p'+p),a=p===aktif; e.classList.toggle('aktif',a); e.classList.toggle('ngomong',a&&ngomong);
+    e.classList.toggle('pulas',p==='K'&&!a); e.dataset.mood=a?mood:'datar';}
+}
+function bicara(p,teks,mood,selesai,atas=''){
+  $('isi').innerHTML=`${atas}<p class="siapa">${p?NAMA[p]:'Tiba-tiba'}</p><p class="ucap" aria-live="polite"><span></span><span class="nanti"></span></p><div id="bawah"></div>`;
+  $('panel').scrollTop=0;
+  const [a,b]=$('isi').querySelectorAll('.ucap span'); wajah(p,mood,!!p);
+  S.ketik={teks,i:0,a,b,p,mood,selesai}; b.textContent=teks;
+  if(tenang) tuntas();
+}
+function tuntas(){
+  const k=S?.ketik; if(!k) return; S.ketik=null; k.a.textContent=k.teks; k.b.textContent=''; if(k.p)wajah(k.p,k.mood,false); k.selesai();
+}
+function tombolLanjut(t,fn){ $('bawah').innerHTML=`<button class="utama" id="lanjut">${t}</button>`; $('lanjut').onclick=fn; $('lanjut').focus({preventScroll:true}); }
+
+function soal(){
+  const q=S.soal[S.ke]; S.fase='baca'; meter();
+  bicara(q.p,isi(q.d[0]),q.p==='R'?'senang':'datar',()=>{
+    S.fase='jawab'; S.diam=0;
+    S.pilihan=kocok(q.d.slice(1));
+    $('bawah').innerHTML=`<div class="jawab">${S.pilihan.map((j,i)=>`<button data-i="${i}">${aman(isi(j[1]))}</button>`).join('')}</div>
+      <div class="alat"><button id="air" ${S.air?'':'disabled'}>Minum air (mental +18)</button><button id="kode" ${S.kode?'':'disabled'}>Lirik pembimbing</button></div><p class="catat" id="catat" style="margin:8px 0 0" role="status"></p>`;
+    $('bawah').querySelectorAll('.jawab button').forEach(b=>b.onclick=()=>jawab(+b.dataset.i));
+    $('air').onclick=()=>{ if(!S.air)return; S.air=false; S.mental=Math.min(100,S.mental+18); $('air').disabled=true; $('catat').textContent='Segar. Ternyata itu gelas Prof. Margono.'; bunyi([600,700,800],.07); meter(); };
+    $('kode').onclick=()=>{ if(!S.kode)return; S.kode=false; $('kode').disabled=true;
+      let buruk=0; S.pilihan.forEach((j,i)=>{if(EFEK[q.p][j[0]][0]<EFEK[q.p][S.pilihan[buruk][0]][0])buruk=i});
+      $('bawah').querySelector(`[data-i="${buruk}"]`).disabled=true; $('catat').textContent='Pembimbing menggeleng kecil. Satu jawaban dicoret.'; bunyi([500,400],.1); };
+  });
+}
+function hitung(p,jenis){
+  let [n,s]=EFEK[p][jenis], m=MENTAL[jenis]; if(n<=2) m-=6;
+  const ulang=S.riwayat.at(-1)?.jenis===jenis; if(ulang){ n=Math.floor(n/2); s-=4; }
+  return {n,s,m,ulang};
+}
+const jepit=v=>Math.max(0,Math.min(100,v));
+const daftarDampak=(m,s,n)=>`<ul class="dampak">${[['Mental',m],['Kesabaran',s],['Nilai',n]].filter(x=>x[1]).map(([a,v])=>`<li class="${v>0?'naik':'turun'}">${a} ${v>0?'+':'−'}${Math.abs(v)}</li>`).join('')}</ul>`;
+function jawab(i){
+  if(S.fase!=='jawab') return; S.fase='reaksi';
+  const q=S.soal[S.ke], [jenis,teks,balas]=S.pilihan[i], e=hitung(q.p,jenis), cocok=EFEK[q.p][jenis][0];
+  S.mental=jepit(S.mental+e.m); S.sabar=jepit(S.sabar+e.s); S.nilai+=e.n; S.riwayat.push({p:q.p,jenis,cocok}); meter();
+  bunyi(cocok>=11?[660,880]:cocok<=2?[220,165]:[440],.13,cocok<=2?'square':'triangle',cocok<=2?.05:.1);
+  bicara(q.p,isi(balas),cocok>=11?'senang':cocok<=2?'marah':'heran',()=>{
+    tombolLanjut('Lanjut',lanjut);
+    $('bawah').insertAdjacentHTML('afterbegin',daftarDampak(e.m,e.s,e.n)+(e.ulang?`<p class="catat">Dua kali berturut-turut ${POLA[jenis]}. Penguji mulai hafal polanya.</p>`:''));
+  },`<p class="kataku"><b>Anda:</b> ${aman(isi(teks))}</p>`);
+}
+function lanjut(){
+  if(S.mental<=0||S.sabar<=0) return akhir();
+  S.ke++;
+  if(S.ke>=TOTAL) return akhir();
+  if([2,5,7].includes(S.ke)&&S.kejadian.length) return kejadian();
+  soal();
+}
+function kejadian(){
+  const k=KEJADIAN[S.kejadian.pop()]; S.fase='kejadian'; meter(); bunyi([300,300,450],.09);
+  bicara(null,isi(k[0]),'datar',()=>{
+    $('bawah').innerHTML=`<div class="jawab">${k.slice(1).map((j,i)=>`<button data-i="${i}">${aman(isi(j[0]))}</button>`).join('')}</div>`;
+    $('bawah').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+      const [,r,m,s,n]=k[1+ +b.dataset.i]; S.mental=jepit(S.mental+m); S.sabar=jepit(S.sabar+s); S.nilai+=n; meter();
+      bicara(null,isi(r),'datar',()=>{ tombolLanjut('Lanjut',()=>S.mental<=0||S.sabar<=0?akhir():soal()); $('bawah').insertAdjacentHTML('afterbegin',daftarDampak(m,s,n)); });
+    });
+  });
+}
+function akhir(){
+  S.fase='akhir'; const n=Math.min(100,S.nilai); let t,k,h;
+  if(S.mental<=0){ t=pilih(['Kabur Lewat Jendela','Pingsan dengan Terhormat']); h='–'; k=t[0]==='K'?'Ruang sidang di lantai satu, untungnya. Skripsi Anda ikut lari sejauh dua meter.':'Anda dibaringkan di atas tumpukan revisi. Ternyata empuk.'; }
+  else if(S.sabar<=0){ t=pilih(['Sidang Dibubarkan','Penguji Pulang Duluan']); h='–'; k='Prof. Margono melipat penggarisnya. Bu Lembutwati tetap tersenyum, dan itu yang paling menakutkan.'; }
+  else if(n>=85){ t='Lulus Tanpa Revisi Berarti'; h='A'; k='Kejadian ini akan diceritakan turun-temurun. Tidak ada yang akan percaya.'; }
+  else if(n>=70){ t='Lulus dengan Revisi Minor'; h='B'; k='Minor menurut penguji. Menurut manusia biasa, itu tiga minggu.'; }
+  else if(n>=50){ t='Lulus dengan Revisi Mayor'; h='C'; k='Yang tidak perlu direvisi hanya nama Anda. Itu pun masih didiskusikan.'; }
+  else { t='Silakan Sidang Ulang'; h='D'; k='Kursi Anda sudah dipesankan untuk semester depan. Yang goyang.'; }
+  const gagal=S.mental<=0||S.sabar<=0, kolam={M:kocok(REVISI.M),R:kocok(REVISI.R),K:kocok(REVISI.K)};
+  let rev=S.riwayat.filter(x=>x.cocok<11).slice(0,5).map(x=>[x.p,kolam[x.p].pop()]).filter(x=>x[1]);
+  if(!rev.length) rev=[['M','Ganti warna sampul menjadi merah yang lebih merah.']];
+  const j=S.riwayat.reduce((o,x)=>(o[x.jenis]=(o[x.jenis]||0)+1,o),{}), utama=Object.keys(j).sort((a,b)=>j[b]-j[a])[0];
+  const gaya={A:'Kamus Berjalan',J:'Terlalu Jujur untuk Dunia Ini',E:'Belut Akademik',W:'Seniman Sidang'}[utama]||'Misterius';
+  const rekor=simpan.baca('rekor',0), baru=!gagal&&n>=50&&n>rekor; if(baru) simpan.tulis('rekor',n);
+  bunyi(!gagal&&n>=50?[523,659,784,1047]:[330,262,196],.16);
+  $('layar').innerHTML=`<section class="hasil"><h2>${t}</h2><p class="atas">${aman(S.nama)}, penulis<br><i>${S.judul[0]}</i></p>
+    <div class="nilai"><div><b>${h}</b>Nilai huruf</div><div><b>${gagal?'–':n}</b>${baru?'Rekor baru':'Nilai angka'}</div></div>
+    <p>${k}</p><p>Gaya menjawab Anda: <b>${gaya}</b>.</p>
+    <h3>Lembar revisi</h3><ol>${rev.map(([p,r])=>`<li>${isi(r)} <i>(${NAMA[p]})</i></li>`).join('')}</ol>
+    <div class="aksi"><button class="utama" id="lagi">Sidang lagi</button></div></section>`;
+  $('layar').hidden=false; $('layar').scrollTop=0; $('lagi').onclick=()=>{judul=pilih(JUDUL.filter(x=>x!==S.judul));awal()}; $('lagi').focus({preventScroll:true});
+}
+function awal(){
+  S=null; const r=simpan.baca('rekor',0);
+  $('layar').innerHTML=`<section class="sampul"><h1>Sidang Skripsi</h1><p>Jawab 9 pertanyaan sebelum mental Anda atau kesabaran penguji habis.</p>
+    <div class="judul" id="jdl"></div><button class="tautan" id="ganti">Ganti judul</button>
+    <label>Nama mahasiswa<input id="nm" maxlength="20" placeholder="Budi" autocomplete="off"></label>
+    <ul class="watak"><li><b>Prof. Margono</b> suka jawaban akademis, benci bercanda.</li><li><b>Bu Lembutwati</b> suka kejujuran, benci alasan.</li><li><b>Pak Merem</b> suka jawaban ngawur, bosan pada teori.</li>
+    <li>Jawaban akademis menguras mental, dan terlalu lama diam menguras kesabaran.</li></ul>
+    <button class="utama" id="go">Masuk ruang sidang</button>${r?`<p style="margin:14px 0 0">Nilai terbaik Anda: ${r}</p>`:''}</section>`;
+  $('layar').hidden=false; $('layar').scrollTop=0; const t=()=>{$('jdl').textContent=judul[0]}; t(); $('nm').value=nama;
+  $('ganti').onclick=()=>{judul=pilih(JUDUL.filter(x=>x!==judul));t()};
+  $('go').onclick=()=>{nama=$('nm').value.trim();simpan.tulis('nama',nama);mulai()};
+}
+
+function maju(dt){
+  if(!S) return;
+  if(S.ketik){ const k=S.ketik; k.i+=dt*62; const n=Math.floor(k.i); if(n>=k.teks.length) tuntas(); else {k.a.textContent=k.teks.slice(0,n);k.b.textContent=k.teks.slice(n);} }
+  else if(S.fase==='jawab'){
+    S.diam+=dt; if(S.diam>TENGGANG){ S.sabar=jepit(S.sabar-dt); meter(); if($('catat')&&!$('catat').textContent) $('catat').textContent='Penguji mulai mengetuk meja. Kesabaran berkurang.'; if(S.sabar<=0) akhir(); }
+  }
+}
+let lalu=0; function putar(t){ const dt=Math.min(.05,(t-lalu)/1000||0); lalu=t; maju(dt); requestAnimationFrame(putar); }
+$('penguji').innerHTML=['M','R','K'].map(gambar).join('');
+$('panel').addEventListener('click',e=>{ if(!e.target.closest('button')) tuntas(); });
+$('ruang').addEventListener('click',tuntas);
+$('suara').onclick=()=>{bisu=!bisu;ikonSuara()};
+wajah(null,'datar',false); ikonSuara(); awal(); requestAnimationFrame(putar);
+
+/* Hanya untuk pengujian: buka dengan #uji */
+if(location.hash==='#uji') window.UJI={get S(){return S},maju,tuntas,jawab,akhir,mulai,data:{M,R,K,KEJADIAN,JUDUL,EFEK}};
+})();
+</script>
+</body>
+</html>
